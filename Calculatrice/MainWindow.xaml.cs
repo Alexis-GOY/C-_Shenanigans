@@ -74,7 +74,11 @@ namespace Calculatrice
 
             if (!Is_operation_pressed) //operation button not pressed just before / alternative:  Is_operation_pressed == false
             {
-                if(!String.IsNullOrEmpty(current_operation))   // ex: input sequence "123+654-789=" when "-" is input, the calculation of 123 + 654 resolve
+                // add a max length for the number (double have around ~15-17 digits)
+                if (current_input.Length >= 11 && !Is_new_calculation && !Is_operation_pressed)
+                    return;
+
+                if (!String.IsNullOrEmpty(current_operation))   // ex: input sequence "123+654-789=" when "-" is input, the calculation of 123 + 654 resolve
                 {                                              //     doest happent with "+" beacause "current_operation" is empty
                     CalculateResult();
                 }
@@ -127,7 +131,27 @@ namespace Calculatrice
                     break;
             }
 
-            ResultTextBlock.Text = result.ToString();
+            if (Math.Abs(result) > 999999999 || Math.Abs(result) < 0.000001 && result != 0)
+            {
+                // Use scientific notation for very large or small numbers
+                current_input = result.ToString("E6");
+            }
+            else
+            {
+                string resultString = result.ToString();
+                if (resultString.Contains(',') && resultString.Length >= 10)
+                {
+                    // Round to 8 significant digits
+                    current_input = Math.Round(result, 8).ToString();
+                }
+                else
+                {
+                    current_input = resultString;
+                }
+            }
+
+            ResultTextBlock.Text = current_input.ToString();
+            first_number = result;
         }
 
         private void ClearButtonClick(object sender, RoutedEventArgs e)
