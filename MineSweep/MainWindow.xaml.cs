@@ -85,7 +85,7 @@ namespace MineSweeper
                 ShowGridLines = false
             };
 
-            int number = 1;
+            int id = 0;
 
             for (int y = 0; y < BOARD_MEDIUM_HEIGHT_LENGHT; y++)
             {
@@ -100,10 +100,7 @@ namespace MineSweeper
             {
                 for (int x = 0; x < BOARD_MEDIUM_WIDTH_LENGHT; x++)
                 {
-                    Button button = new Button
-                    {
-                        Content = number.ToString(),
-                    };
+                    Button button = new Button();
 
                     Tile tile = model.getTile(y, x);
                     int countBomb = 0;
@@ -128,15 +125,17 @@ namespace MineSweeper
                         tile.Neighbor = -1;
                     }
 
-                    //button.Background = Brushes.Blue;
+                    button.Background = Brushes.LightGray;
                     //button.Content = tile.Neighbor;
-                    button.Click += Tile_Click;
+                    button.Click += TileClickValidation;
+                    button.MouseRightButtonUp += TileClickMark;
 
                     Grid.SetRow(button, y);
                     Grid.SetColumn(button, x);
-                    boardGrid.Children.Add(button);
+                    boardGrid.Children.Insert(id, button);
+                    //button.Content = boardGrid.Children.IndexOf(button);
 
-                    number++;
+                    id++;
                 }
             }
 
@@ -153,23 +152,88 @@ namespace MineSweeper
 
         #region event
 
-        private void Tile_Click(object sender, RoutedEventArgs e)
+        private void TileClickValidation(object sender, RoutedEventArgs e)
         {
             Button button = (Button)sender;
-            int col = Grid.GetColumn(button); //this just returns 0
-            int row = Grid.GetRow(button);  //this just returns 0
+            if (button.Background == Brushes.LightGray || button.Background == Brushes.Yellow) // once clicked no point doing it again
+            {
+                int col = Grid.GetColumn(button);
+                int row = Grid.GetRow(button);
+                uint id = (((uint)row * BOARD_MEDIUM_WIDTH_LENGHT) + (uint)col) + 1; //id start at 1 not 0
 
-            uint id = (((uint)row * BOARD_MEDIUM_WIDTH_LENGHT) +(uint)col) + 1; //id start at 1 not 0
-            Tile tile = model.getTile(row, col);
-            if (tile.Bomb)
-            {
-                button.Background = Brushes.Red;
-                button.Content = "BOOM";
+                Tile tile = model.getTile(row, col);
+                if (tile.Bomb)
+                {
+                    button.Background = Brushes.Red;
+                    button.Content = "BOOM";
+                }
+                else
+                {
+                    button.Background = Brushes.Green;
+                    button.Content = tile.Neighbor;
+                    if (tile.Neighbor == 0)
+                    {
+                        List<Tile> toCheck = new List<Tile>();
+                        toCheck.Add(tile);
+                        RevealAllSafeTileAround(ref toCheck);
+                    }
+                }
             }
-            else 
+        }
+
+        private void TileClickMark(object sender, RoutedEventArgs e)
+        {
+            Button button = (Button)sender;
+            if (button.Background == Brushes.LightGray) // not marked
             {
-                button.Background = Brushes.Green;
-                button.Content = tile.Neighbor;
+                button.Background = Brushes.Yellow;
+                button.Content = "B";
+            }
+            else if ((string)button.Content == "B")
+            {
+                button.Background = Brushes.Yellow;
+                button.Content = "?";
+            }
+            else if ((string)button.Content == "?")
+            {
+                button.Background = Brushes.LightGray;
+                button.Content = "";
+            }
+
+
+
+        }
+
+        private void RevealAllSafeTileAround(ref List<Tile> toCheck)
+        {
+            while (toCheck.Count > 0)
+            {
+                Tile tile = toCheck[0];
+                for (int row = ((int)tile.Row - 1); row <= ((int)tile.Row + 1); row++)
+                {
+                    for (int col = ((int)tile.Col - 1); col <= ((int)tile.Col + 1); col++)
+                    {
+                        if (!(row < 0 || col < 0 || BOARD_MEDIUM_HEIGHT_LENGHT <= row || BOARD_MEDIUM_WIDTH_LENGHT <= col)) // not (out of board)
+                        {
+                            int idTile = (row * (int)BOARD_MEDIUM_WIDTH_LENGHT) + col;
+                            Button button = boardGrid.Children[idTile] as Button;
+                            int colToCheck = Grid.GetColumn(button);
+                            int rowToCheck = Grid.GetRow(button);
+                            Tile tileToCheck = model.getTile(rowToCheck, colToCheck);
+
+                            if (button.Background == Brushes.LightGray || button.Background == Brushes.Yellow) // once clicked no point doing it again
+                            {
+                                button.Background = Brushes.Green;
+                                button.Content = tileToCheck.Neighbor;
+                                if (tileToCheck.Neighbor == 0) // another safe tile
+                                {
+                                    toCheck.Add(model.getTile(row, col));
+                                }
+                            }
+                        }
+                    }
+                }
+                toCheck.RemoveAt(0);
             }
         }
 
