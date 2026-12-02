@@ -96,9 +96,6 @@ namespace MineSweeper
                 boardGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             }
 
-            int test = 0;
-
-
             for (int y = 0; y < BOARD_MEDIUM_HEIGHT_LENGHT; y++)
             {
                 for (int x = 0; x < BOARD_MEDIUM_WIDTH_LENGHT; x++)
@@ -108,14 +105,31 @@ namespace MineSweeper
                         Content = number.ToString(),
                     };
 
-
                     Tile tile = model.getTile(y, x);
-                    if (tile.Bomb)
+                    int countBomb = 0;
+                    if (!tile.Bomb)
                     {
-                        button.Background = Brushes.Red;
-                        test++;
+                        for (int row = (y - 1); row <= (y + 1); row++)
+                        {
+                            for (int col = (x - 1); col <= (x + 1); col++)
+                            {
+                                if (!(row < 0 || col < 0 || BOARD_MEDIUM_HEIGHT_LENGHT <= row || BOARD_MEDIUM_WIDTH_LENGHT <= col)) // not (out of board)
+                                {
+                                    if (model.getTile(row, col).Bomb)
+                                        countBomb++;
+                                }
+                            }
+                        }
+
+                        tile.Neighbor = countBomb;
+                    }
+                    else
+                    {
+                        tile.Neighbor = -1;
                     }
 
+                    //button.Background = Brushes.Blue;
+                    //button.Content = tile.Neighbor;
                     button.Click += Tile_Click;
 
                     Grid.SetRow(button, y);
@@ -142,11 +156,21 @@ namespace MineSweeper
         private void Tile_Click(object sender, RoutedEventArgs e)
         {
             Button button = (Button)sender;
-            uint col = (uint)Grid.GetColumn(button); //this just returns 0
-            uint row = (uint)Grid.GetRow(button);  //this just returns 0
+            int col = Grid.GetColumn(button); //this just returns 0
+            int row = Grid.GetRow(button);  //this just returns 0
 
-            uint id = ((row * BOARD_MEDIUM_WIDTH_LENGHT) + col) + 1; //id start at 1 not 0
-            button.Content =  "";
+            uint id = (((uint)row * BOARD_MEDIUM_WIDTH_LENGHT) +(uint)col) + 1; //id start at 1 not 0
+            Tile tile = model.getTile(row, col);
+            if (tile.Bomb)
+            {
+                button.Background = Brushes.Red;
+                button.Content = "BOOM";
+            }
+            else 
+            {
+                button.Background = Brushes.Green;
+                button.Content = tile.Neighbor;
+            }
         }
 
         #endregion
@@ -200,9 +224,9 @@ namespace MineSweeper
                 }
             }
 
-            public Tile getTile(int y, int x)
+            public Tile getTile(int row, int col)
             {
-                return board[y][x];
+                return board[row][col];
             }
 
         }
@@ -212,19 +236,20 @@ namespace MineSweeper
             private uint col;
             private uint row;
             private bool bomb;
-
-            private uint neighbor;
+            private int neighbor;
 
             public Tile(uint row, uint col, bool bomb = false)
             {
                 this.row = row;
                 this.col = col;
                 this.bomb = bomb;
+                this.neighbor = 0;
             }
 
             public uint Col { get => col; }
             public uint Row { get => row; }
             public bool Bomb { get => bomb; }
+            public int Neighbor { get => neighbor; set { neighbor = value; } }
         }
         #endregion
 
